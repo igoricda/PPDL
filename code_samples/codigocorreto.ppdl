@@ -1,0 +1,19 @@
+num Contador = 0;
+num Limite == 10;
+texto Mensagem = "Resultado da soma: ";
+
+enquanto (Contador < Limite) {
+    Contador = Contador + 1;
+    
+    se (Contador == 5) {
+        demonstra("Metade do caminho atingida");
+    }
+}
+
+prop Condicao = verdadeiro;
+prop Resultado = NAO Condicao OU falso;
+
+se (Resultado IMPLICA verdadeiro) {
+    demonstra(Mensagem);
+    demonstra(Contador);
+}
