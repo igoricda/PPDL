@@ -15,20 +15,23 @@ def analisador_lexico(arquivo_entrada):
         ';': 'PONTO_VIRGULA'
     }
 
+    # Especificações dos tokens 
     specs = [
         ('NEWLINE',   r'\n'),                   # Quebra de linha
-        ('NUM',       r'\d+'),                  # Números inteiros
+        ('INT',       r'\d+'),                  # Números inteiros (literais)
         ('ID_PR',     r'[a-zA-Z][a-zA-Z0-9]*'), # Identificadores ou PRs
         ('TEXTO',     r'"[^"\n]*"'),            # Strings
         ('OP_REL',    r'==|!=|>=|<=|>|<'),      # Operadores Relacionais
         ('ATRIB',     r'='),                    # Atribuição
-        ('OP_ARIT',   r'[+\-*/]'),              # Operadores Aritméticos
+        ('OP_SOMA',   r'\+'),                   # Operador de Adição
+        ('OP_SUB',    r'-'),                    # Operador de Subtração
+        ('OP_MULT',   r'\*'),                   # Operador de Multiplicação
+        ('OP_DIV',    r'/'),                    # Operador de Divisão
         ('DELIM',     r'[(){};]'),              # Delimitadores
         ('ESPACO',    r'[ \t]+'),               # Ignorar espaços e tabs
         ('ERRO',      r'.'),                    # Qualquer outro caractere
     ]
 
-    
     # Compila a regex unificada 
     regex_principal = '|'.join(f'(?P<{name}>{pattern})' for name, pattern in specs)
     
@@ -62,18 +65,17 @@ def analisador_lexico(arquivo_entrada):
 
         # Lógica de individualização dos tokens
         if tipo == 'ID_PR':
-            # Se for palavra reservada, o tipo vira a própria palavra em MAIÚSCULAS
             tipo = valor.upper() if valor in PR else 'ID'
             
         elif tipo == 'DELIM':
-            # Busca o nome específico do delimitador no dicionário
             tipo = MAPA_DELIM.get(valor, 'DELIM')
             
         elif tipo == 'ERRO':
             print(f"Erro Léxico [Linha {linha_atual}, Coluna {coluna}]: Caractere inválido '{valor}'")
             continue
             
-        tokens_saida.append(f"<{tipo}, {valor}>")
+        # ALTERAÇÃO AQUI: Adicionando linha e coluna ao output do token
+        tokens_saida.append(f"<{tipo}, {valor}, {linha_atual}, {coluna}>")
 
     # Escrita no arquivo de saída
     nome_saida = arquivo_entrada.replace('.ppdl', '') + ".token"

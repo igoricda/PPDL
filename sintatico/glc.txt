@@ -1,0 +1,67 @@
+<Programa> ::= <ListaComandos>
+
+<ListaComandos> ::= <ListaComandos> <Comando> 
+                  | <Comando>
+
+<Comando> ::= <Declaracao> 
+            | <Atribuicao> 
+            | <EstruturaSe> 
+            | <EstruturaEnquanto> 
+            | <EstruturaPara> 
+            | <EntradaSaida>
+
+<Declaracao> ::= <Tipo> ID PONTO_VIRGULA
+               | <Tipo> ID ATRIB <Expressao> PONTO_VIRGULA
+
+<Tipo> ::= NUM 
+         | PROP 
+         | TEXTO
+
+<Atribuicao> ::= ID ATRIB <Expressao> PONTO_VIRGULA
+
+<EntradaSaida> ::= HIPOTESE ABRE_PAR FECHA_PAR PONTO_VIRGULA
+                 | DEMONSTRA ABRE_PAR <Expressao> FECHA_PAR PONTO_VIRGULA
+
+<EstruturaSe> ::= SE ABRE_PAR <Expressao> FECHA_PAR <Bloco>
+                | SE ABRE_PAR <Expressao> FECHA_PAR <Bloco> SENAO <Bloco>
+
+<EstruturaEnquanto> ::= ENQUANTO ABRE_PAR <Expressao> FECHA_PAR <Bloco>
+
+<EstruturaPara> ::= PARA ABRE_PAR <Tipo> ID ATRIB <Expressao> PONTO_VIRGULA <Expressao> PONTO_VIRGULA ID ATRIB <Expressao> FECHA_PAR <Bloco>
+
+<Bloco> ::= ABRE_CHAVE <ListaComandos> FECHA_CHAVE
+          | ABRE_CHAVE FECHA_CHAVE
+
+/* --- RESOLUÇÃO DE EXPRESSÕES E PRECEDÊNCIA --- */
+
+<Expressao> ::= <ExpLogica>
+
+<ExpLogica> ::= <ExpLogica> IMPLICA <ExpOu>
+              | <ExpOu>
+
+<ExpOu> ::= <ExpOu> OU <ExpE>
+          | <ExpE>
+
+<ExpE> ::= <ExpE> E <ExpRel>
+         | <ExpRel>
+
+<ExpRel> ::= <ExpRel> OP_REL <ExpArit>
+           | <ExpArit>
+
+/* Menor precedência aritmética (Soma e Subtração) */
+<ExpArit> ::= <ExpArit> OP_SOMA <Termo> 
+            | <ExpArit> OP_SUB <Termo> 
+            | <Termo>
+
+/* Maior precedência aritmética (Multiplicação e Divisão) */
+<Termo> ::= <Termo> OP_MULT <Fator> 
+          | <Termo> OP_DIV <Fator> 
+          | <Fator>
+
+<Fator> ::= NAO <Fator>
+          | ABRE_PAR <Expressao> FECHA_PAR 
+          | ID 
+          | INT 
+          | TEXTO 
+          | VERDADEIRO
+          | FALSO
