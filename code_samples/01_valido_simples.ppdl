@@ -1,0 +1,3 @@
+num x;
+x = 10;
+demonstra(x);

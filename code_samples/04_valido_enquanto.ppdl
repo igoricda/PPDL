@@ -1,0 +1,7 @@
+num x;
+x = 0;
+
+enquanto (x < 10) {
+    demonstra(x);
+    x = x + 1;
+}

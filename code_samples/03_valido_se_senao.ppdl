@@ -1,0 +1,8 @@
+num x;
+x = 3;
+
+se (x > 5) {
+    demonstra(x);
+} senao {
+    demonstra(0);
+}

@@ -1,0 +1,3 @@
+texto mensagem;
+mensagem = "texto sem fechamento;
+demonstra(mensagem);

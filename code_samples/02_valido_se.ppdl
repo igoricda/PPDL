@@ -1,0 +1,6 @@
+num x;
+x = 10;
+
+se (x > 5) {
+    demonstra(x);
+}

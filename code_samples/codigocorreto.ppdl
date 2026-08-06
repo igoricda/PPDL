@@ -1,5 +1,5 @@
 num Contador = 0;
-num Limite == 10;
+num Limite = 10;
 texto Mensagem = "Resultado da soma: ";
 
 enquanto (Contador < Limite) {
