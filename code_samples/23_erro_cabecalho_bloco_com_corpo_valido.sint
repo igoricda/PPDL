@@ -1,0 +1,11 @@
+=== Result for code_samples/23_erro_cabecalho_bloco_com_corpo_valido.ppdl ===
+Lexer output:
+Análise concluída. Tokens salvos em: code_samples/23_erro_cabecalho_bloco_com_corpo_valido.token
+
+Parser output:
+Erro Sintático [linha 4]: token inesperado OP_REL ('>'). Esperado um de: '(', 'NAO', 'falso', 'hipotese', 'verdadeiro', identificador, número inteiro, texto entre aspas
+
+============================================================
+Análise sintática concluída com 1 erro(s) sintático(s):
+  - Erro Sintático [linha 4]: token inesperado OP_REL ('>'). Esperado um de: '(', 'NAO', 'falso', 'hipotese', 'verdadeiro', identificador, número inteiro, texto entre aspas
+============================================================

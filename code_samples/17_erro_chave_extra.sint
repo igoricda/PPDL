@@ -1,0 +1,11 @@
+=== Result for code_samples/17_erro_chave_extra.ppdl ===
+Lexer output:
+Análise concluída. Tokens salvos em: code_samples/17_erro_chave_extra.token
+
+Parser output:
+Erro Sintático [linha 5]: token inesperado FECHA_CHAVE ('}'). Esperado um de: 'demonstra', 'enquanto', 'hipotese', 'num', 'para', 'prop', 'se', 'texto', fim de arquivo, identificador
+
+============================================================
+Análise sintática concluída com 1 erro(s) sintático(s):
+  - Erro Sintático [linha 5]: token inesperado FECHA_CHAVE ('}'). Esperado um de: 'demonstra', 'enquanto', 'hipotese', 'num', 'para', 'prop', 'se', 'texto', fim de arquivo, identificador
+============================================================

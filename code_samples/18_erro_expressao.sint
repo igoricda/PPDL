@@ -1,0 +1,11 @@
+=== Result for code_samples/18_erro_expressao.ppdl ===
+Lexer output:
+Análise concluída. Tokens salvos em: code_samples/18_erro_expressao.token
+
+Parser output:
+Erro Sintático [linha 3]: token inesperado OP_MULT ('*'). Esperado um de: '(', 'NAO', 'falso', 'hipotese', 'verdadeiro', identificador, número inteiro, texto entre aspas
+
+============================================================
+Análise sintática concluída com 1 erro(s) sintático(s):
+  - Erro Sintático [linha 3]: token inesperado OP_MULT ('*'). Esperado um de: '(', 'NAO', 'falso', 'hipotese', 'verdadeiro', identificador, número inteiro, texto entre aspas
+============================================================

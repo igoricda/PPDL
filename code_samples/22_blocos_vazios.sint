@@ -1,0 +1,9 @@
+=== Result for code_samples/22_blocos_vazios.ppdl ===
+Lexer output:
+Análise concluída. Tokens salvos em: code_samples/22_blocos_vazios.token
+
+Parser output:
+
+============================================================
+Análise sintática concluída: PROGRAMA VÁLIDO (nenhum erro).
+============================================================

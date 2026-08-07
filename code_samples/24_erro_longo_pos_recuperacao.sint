@@ -1,0 +1,11 @@
+=== Result for code_samples/24_erro_longo_pos_recuperacao.ppdl ===
+Lexer output:
+Análise concluída. Tokens salvos em: code_samples/24_erro_longo_pos_recuperacao.token
+
+Parser output:
+Erro Sintático [linha 9]: token inesperado DEMONSTRA ('demonstra'). Esperado um de: ')', ';', 'E', 'IMPLICA', 'OU', operador aritmético (+, -, *, /), operador relacional (==, !=, >, <, >=, <=)
+
+============================================================
+Análise sintática concluída com 1 erro(s) sintático(s):
+  - Erro Sintático [linha 9]: token inesperado DEMONSTRA ('demonstra'). Esperado um de: ')', ';', 'E', 'IMPLICA', 'OU', operador aritmético (+, -, *, /), operador relacional (==, !=, >, <, >=, <=)
+============================================================

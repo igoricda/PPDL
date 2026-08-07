@@ -38,6 +38,60 @@ TOKENS_SINCRONIZACAO = {
 LINHA_REGEX = re.compile(r'^<([^,]+),\s*(.*),\s*(\d+)>\s*$')
 
 
+# Nomes amigáveis (literais, quando aplicável) usados nas mensagens de erro
+# no lugar do nome interno do token. Tokens que não aparecem aqui são
+# exibidos com o próprio nome do tipo (fallback).
+#
+# Observação: os quatro tipos de operador aritmético (OP_SOMA, OP_SUB,
+# OP_MULT, OP_DIV) são agrupados sob o mesmo rótulo, assim como o token
+# de fim de arquivo, de forma que não aparecem repetidos na lista de
+# "esperado um de".
+NOME_AMIGAVEL = {
+    'ABRE_PAR':      "'('",
+    'FECHA_PAR':     "')'",
+    'ABRE_CHAVE':    "'{'",
+    'FECHA_CHAVE':   "'}'",
+    'PONTO_VIRGULA': "';'",
+    'ATRIB':         "'='",
+
+    'OP_SOMA':       "operador aritmético (+, -, *, /)",
+    'OP_SUB':        "operador aritmético (+, -, *, /)",
+    'OP_MULT':       "operador aritmético (+, -, *, /)",
+    'OP_DIV':        "operador aritmético (+, -, *, /)",
+    'OP_REL':        "operador relacional (==, !=, >, <, >=, <=)",
+
+    'E':             "'E'",
+    'OU':            "'OU'",
+    'NAO':           "'NAO'",
+    'IMPLICA':       "'IMPLICA'",
+
+    'ID':            "identificador",
+    'INT':           "número inteiro",
+    'STRING':        "texto entre aspas",
+    'VERDADEIRO':    "'verdadeiro'",
+    'FALSO':         "'falso'",
+
+    'NUM':           "'num'",
+    'PROP':          "'prop'",
+    'TEXTO':         "'texto'",
+    'SE':            "'se'",
+    'SENAO':         "'senao'",
+    'ENQUANTO':      "'enquanto'",
+    'PARA':          "'para'",
+    'HIPOTESE':      "'hipotese'",
+    'DEMONSTRA':     "'demonstra'",
+
+    FIM:             "fim de arquivo",
+}
+
+
+def nome_amigavel(tipo_token):
+    """Converte o tipo interno de um token em algo legível para o usuário,
+    trazendo o literal (ex.: ';') quando fizer sentido, ou agrupando
+    variantes (ex.: os OP_* aritméticos) num único rótulo."""
+    return NOME_AMIGAVEL.get(tipo_token, tipo_token)
+
+
 class Token:
     __slots__ = ('tipo', 'valor', 'linha')
 
@@ -131,7 +185,7 @@ class AnalisadorSLR:
     def esperados_no_estado(self, estado):
 
         esperados = sorted({
-            term
+            nome_amigavel(term)
             for (e, term) in self.ACTION
             if e == estado
         })

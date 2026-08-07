@@ -1,0 +1,9 @@
+=== Result for code_samples/03_valido_se_senao.ppdl ===
+Lexer output:
+Análise concluída. Tokens salvos em: code_samples/03_valido_se_senao.token
+
+Parser output:
+
+============================================================
+Análise sintática concluída: PROGRAMA VÁLIDO (nenhum erro).
+============================================================
