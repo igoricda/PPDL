@@ -1,0 +1,37 @@
+prop maioridade;
+maioridade = verdadeiro;
+
+num idade;
+num limite = hipotese();
+texto mensagem = "resultado da prova";
+
+idade = 20;
+
+se (idade >= limite E maioridade) {
+    demonstra(mensagem);
+    demonstra("apto");
+} senao {
+    demonstra("nao apto");
+}
+
+enquanto (idade < limite) {
+    idade = idade + 1;
+}
+
+para (num i = 0; i < limite; i = i + 1) {
+    demonstra(i);
+}
+
+num a = 10;
+num b = a * 2 - 3 / 1;
+prop c = a >= b;
+prop d = a != b;
+prop e = a <= b;
+
+prop resultado = NAO maioridade OU (idade == limite) IMPLICA falso;
+
+se (resultado) {
+}
+
+hipotese();
+
