@@ -14,24 +14,7 @@ import sys
 import re
 
 from gramatica import REGRAS
-from slr import construir_tabela_slr, FIM
-
-INICIO_DE_COMANDO = {
-    'SE',
-    'ENQUANTO',
-    'PARA',
-    'NUM',
-    'PROP',
-    'TEXTO',
-    'HIPOTESE',
-    'DEMONSTRA'
-}
-
-TOKENS_SINCRONIZACAO = {
-    'PONTO_VIRGULA',
-    'FECHA_CHAVE',
-    FIM
-} | INICIO_DE_COMANDO
+from slr import construir_tabela_slr, FIM, REGRAS_AUM
 
 LINHA_REGEX = re.compile(r'^<([^,]+),\s*(.*),\s*(\d+)>\s*$')
 
@@ -108,8 +91,35 @@ class AnalisadorSLR:
         self.ACTION, self.GOTO, self.estados, self.follow = \
             construir_tabela_slr(verboso=True)
         self.REGRAS = REGRAS
+        self.REGRAS_AUM = REGRAS_AUM
         self.pilha_estados = [0]
         self.pilha_simbolos = ['$']
+        self._reducoes_forcadas = self._calcular_reducoes_forcadas()
+
+    def _calcular_reducoes_forcadas(self):
+        """
+        Para cada estado, se TODAS as entradas de ACTION nesse estado forem
+        reduce pela MESMA regra (e não houver nenhum shift/accept), então
+        esse estado vai reduzir por aquela regra não importa qual seja o
+        próximo token - a redução não consome entrada, então é sempre
+        segura de aplicar mesmo com um lookahead "errado".
+
+        Sem isso, um erro sintático pode ser detectado um passo cedo demais
+        (num estado que só existe para aguardar essa redução obrigatória),
+        fazendo o modo pânico agir sobre uma pilha que na verdade ainda não
+        tinha se "assentado" - ver AnalisadorSLR.analisar().
+        """
+        por_estado = {}
+        for (estado, term), acao in self.ACTION.items():
+            por_estado.setdefault(estado, set()).add(acao)
+
+        forcadas = {}
+        for estado, acoes in por_estado.items():
+            if len(acoes) == 1:
+                (tipo, valor), = acoes
+                if tipo == 'reduce':
+                    forcadas[estado] = valor
+        return forcadas
 
     # ------------------------------------------------------------------
     # Carregamento dos tokens
@@ -202,7 +212,14 @@ class AnalisadorSLR:
         Como:
             Programa -> ListaComandos
         podemos reutilizar a mesma tabela SLR começando em estado 0.
+
+        Bloco vazio ({}) é válido (regra 23: Bloco -> ABRE_CHAVE FECHA_CHAVE)
+        e não passa por ListaComandos, então nem tenta reanalisar - senão
+        geraria um erro falso (ListaComandos nunca deriva vazio).
         """
+        if fim <= inicio + 1:
+            return []
+
         sub = object.__new__(AnalisadorSLR)
         # Copia somente os tokens internos do bloco.
         sub.tokens = [
@@ -226,6 +243,8 @@ class AnalisadorSLR:
         sub.estados = self.estados
         sub.follow = self.follow
         sub.REGRAS = self.REGRAS
+        sub.REGRAS_AUM = self.REGRAS_AUM
+        sub._reducoes_forcadas = self._reducoes_forcadas
         # Nova pilha independente.
         sub.pilha_estados = [0]
         sub.pilha_simbolos = ['$']
@@ -235,92 +254,88 @@ class AnalisadorSLR:
 
         return sub.erros
 
+    def _estados_reinicio(self):
+        """
+        Calcula, uma única vez, o conjunto de estados que representam um
+        ponto seguro de reinício: estados cujo conjunto de itens LR(0)
+        contém um item da forma "... -> ... . Comando" - ou seja, estados
+        onde a gramática está literalmente prestes a começar a reconhecer
+        um novo Comando do zero (logo após um '{', no começo do programa,
+        ou logo após o Comando anterior ter sido reduzido dentro de uma
+        ListaComandos).
+
+        """
+        if not hasattr(self, '_cache_estados_reinicio'):
+            cache = set()
+            for indice, itens in enumerate(self.estados):
+                for (num_regra, pos) in itens:
+                    _, rhs = self.REGRAS_AUM.get(num_regra, (None, ()))
+                    if pos < len(rhs) and rhs[pos] == 'Comando':
+                        cache.add(indice)
+                        break
+            self._cache_estados_reinicio = cache
+        return self._cache_estados_reinicio
+
     def recuperar(self):
-        """
-        Recupera um erro sintático sem descartar silenciosamente
-        o conteúdo de blocos.
-        Quando encontra:
-            {
-        durante a recuperação, o conteúdo até o '}' correspondente
-        é analisado separadamente.
-        Também existe um limite de segurança para evitar loops
-        infinitos.
-        """
-        limite = max(
-            100,
-            len(self.tokens) * 4 + 10
-        )
+        
+        estados_reinicio = self._estados_reinicio()
+
+        prof_alvo = None
+        for prof in range(len(self.pilha_estados) - 1, -1, -1):
+            if self.pilha_estados[prof] in estados_reinicio:
+                prof_alvo = prof
+                break
+
+        if prof_alvo is None:
+            # Não existe nenhum ponto de reinício na pilha atual (não deve
+            # acontecer nesta gramática, já que o estado inicial e o
+            # estado "logo após '{'" sempre qualificam) - sem alternativa
+            # segura, desiste.
+            return False
+
+        estado_alvo = self.pilha_estados[prof_alvo]
+
+        limite = max(100, len(self.tokens) * 4 + 10)
         tentativas = 0
-        while (
-            self.pos < len(self.tokens)
-            and tentativas < limite
-        ):
+
+        while self.pos < len(self.tokens) and tentativas < limite:
             tentativas += 1
             tok = self.token_atual()
+
             # ----------------------------------------------------------
-            # BLOCO ENCONTRADO DURANTE A RECUPERAÇÃO
+            # BLOCO ENCONTRADO DURANTE A VARREDURA: não descarta sem
+            # verificar - re-analisa o conteúdo separadamente e guarda
+            # os erros encontrados, mas continua procurando o ponto de
+            # sincronização depois dele.
             # ----------------------------------------------------------
             if tok.tipo == 'ABRE_CHAVE':
-                fim = self._encontrar_fecho_bloco(
-                    self.pos
-                )
-                # Não encontrou '}'.
+                fim = self._encontrar_fecho_bloco(self.pos)
                 if fim is None:
-                    # Mesmo sem o fechamento, verificamos o conteúdo
-                    # para não esconder erros internos.
                     erros_sub = self._verificar_bloco_descartado(
-                        self.pos,
-                        len(self.tokens) - 1
+                        self.pos, len(self.tokens) - 1
                     )
                     self.erros.extend(erros_sub)
                     self.pos = len(self.tokens) - 1
-                    return False
-                # Analisa o conteúdo do bloco.
-                erros_sub = self._verificar_bloco_descartado(
-                    self.pos,
-                    fim
-                )
+                    continue
+                erros_sub = self._verificar_bloco_descartado(self.pos, fim)
                 self.erros.extend(erros_sub)
-                # Continua depois do '}'.
                 self.pos = fim + 1
                 continue
+
             # ----------------------------------------------------------
-            # TOKEN DE SINCRONIZAÇÃO
+            # Encontrou um token que o estado de reinício aceita de fato:
+            # desempilha até lá (uma só vez) e retoma a análise normal.
             # ----------------------------------------------------------
-            if tok.tipo in TOKENS_SINCRONIZACAO:
-                estado_aceitante = None
-                prof_aceitante = None
-                # Procura um estado que aceite o token.
-                for prof in range(
-                    len(self.pilha_estados) - 1,
-                    -1,
-                    -1
-                ):
-                    estado = self.pilha_estados[prof]
-                    if (estado, tok.tipo) in self.ACTION:
-                        estado_aceitante = estado
-                        prof_aceitante = prof
-                        break
-                # Encontrou um ponto válido de recuperação.
-                if estado_aceitante is not None:
-                    del self.pilha_estados[
-                        prof_aceitante + 1:
-                    ]
-                    del self.pilha_simbolos[
-                        prof_aceitante + 1:
-                    ]
-                    return True
-                # EOF sem recuperação possível.
-                if tok.tipo == FIM:
-                    return False
-                # Token de sincronização inválido:
-                # descarta definitivamente.
-                self.pos += 1
-                continue
-            # ----------------------------------------------------------
-            # TOKEN NORMAL
-            # ----------------------------------------------------------
+            if (estado_alvo, tok.tipo) in self.ACTION:
+                del self.pilha_estados[prof_alvo + 1:]
+                del self.pilha_simbolos[prof_alvo + 1:]
+                return True
+
+            if tok.tipo == FIM:
+                return False
+
             self.pos += 1
+
         return False
     # ------------------------------------------------------------------
     # Analisador shift-reduce
@@ -336,6 +351,16 @@ class AnalisadorSLR:
             # ----------------------------------------------------------
             # ERRO SINTÁTICO
             # ----------------------------------------------------------
+            if acao is None:
+                # Antes de declarar erro: se o estado do topo só tem uma
+                # única ação possível (reduce pela mesma regra, não importa
+                # o lookahead), essa redução é obrigatória e não consome
+                # entrada - aplica ela primeiro. Só é erro de verdade se,
+                # mesmo depois de "assentar" essas reduções pendentes,
+                # ainda não houver ação para o token atual.
+                if estado_topo in self._reducoes_forcadas:
+                    acao = ('reduce', self._reducoes_forcadas[estado_topo])
+
             if acao is None:
                 esperados = self.esperados_no_estado(
                     estado_topo
