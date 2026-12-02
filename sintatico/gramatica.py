@@ -1,18 +1,3 @@
-# -*- coding: utf-8 -*-
-"""
-Gramática livre de contexto da linguagem PPDL.
-
-Cada regra é: numero -> (NAO_TERMINAL_ESQUERDA, (simbolo1, simbolo2, ...))
-Uma tupla vazia () representa producao vazia (epsilon) - não usada aqui,
-mas o código de FIRST/FOLLOW e da construção SLR já suporta isso.
-
-O símbolo inicial aumentado é "Programa'" -> Programa, criado automaticamente
-pelo módulo slr.py (não precisa declarar aqui).
-
-Convenção: nomes em maiúsculas = terminais (tipos de token vindos do léxico);
-nomes com inicial maiúscula "CamelCase" = não-terminais.
-"""
-
 SIMBOLO_INICIAL = 'Programa'
 
 REGRAS = {
@@ -78,18 +63,14 @@ REGRAS = {
     44: ('Fator',             ('VERDADEIRO',)),
     45: ('Fator',             ('FALSO',)),
 
-    # hipotese() também é um valor (entrada de dados) e por isso precisa
-    # valer como Fator, para permitir "num limite = hipotese();" (uso do
-    # próprio exemplo do enunciado). A regra 16 (EntradaSaida) continua
-    # existindo para permitir "hipotese();" sozinho como comando, quando o
-    # valor lido não interessa.
+
     46: ('Fator',             ('HIPOTESE', 'ABRE_PAR', 'FECHA_PAR')),
 }
 
-# Conjunto de todos os não-terminais (deduzido automaticamente dos LHS das regras)
+
 NAO_TERMINAIS = {lhs for lhs, _ in REGRAS.values()}
 
-# Conjunto de todos os terminais (todo símbolo do lado direito que não é não-terminal)
+
 TERMINAIS = set()
 for _, rhs in REGRAS.values():
     for simb in rhs:

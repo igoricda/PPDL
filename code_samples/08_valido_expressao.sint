@@ -1,9 +1,0 @@
-=== Result for code_samples/08_valido_expressao.ppdl ===
-Lexer output:
-Análise concluída. Tokens salvos em: code_samples/08_valido_expressao.token
-
-Parser output:
-
-============================================================
-Análise sintática concluída: PROGRAMA VÁLIDO (nenhum erro).
-============================================================

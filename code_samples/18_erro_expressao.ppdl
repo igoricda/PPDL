@@ -1,4 +1,0 @@
-num x;
-
-x = 10 + * 5;
-demonstra(x);

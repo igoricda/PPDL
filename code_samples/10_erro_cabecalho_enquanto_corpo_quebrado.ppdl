@@ -1,8 +1,0 @@
-num x;
-x = 10;
-
-enquanto (x < < 20) {
-    demonstra(x
-    x = x + 1;
-}
-demonstra(999);

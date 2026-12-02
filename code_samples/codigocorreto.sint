@@ -1,9 +1,0 @@
-=== Result for code_samples/codigocorreto.ppdl ===
-Lexer output:
-Análise concluída. Tokens salvos em: code_samples/codigocorreto.token
-
-Parser output:
-
-============================================================
-Análise sintática concluída: PROGRAMA VÁLIDO (nenhum erro).
-============================================================

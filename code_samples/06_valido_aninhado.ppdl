@@ -1,9 +1,0 @@
-num x;
-x = 10;
-
-se (x > 0) {
-    enquanto (x > 5) {
-        demonstra(x);
-        x = x - 1;
-    }
-}

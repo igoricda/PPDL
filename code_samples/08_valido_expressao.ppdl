@@ -1,9 +1,0 @@
-num a;
-num b;
-num resultado;
-
-a = 10;
-b = 5;
-resultado = (a + b) * 2;
-
-demonstra(resultado);

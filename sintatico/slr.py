@@ -1,10 +1,4 @@
-# -*- coding: utf-8 -*-
-"""
-Construção da tabela de análise SLR(1) a partir da gramática (gramatica.py).
 
-Programa' -> Programa
-Marcador de fim de entrada: '$'
-"""
 
 from collections import defaultdict
 from gramatica import REGRAS, SIMBOLO_INICIAL, NAO_TERMINAIS, TERMINAIS
@@ -12,16 +6,13 @@ from gramatica import REGRAS, SIMBOLO_INICIAL, NAO_TERMINAIS, TERMINAIS
 FIM = '$'
 SIMBOLO_AUMENTADO = SIMBOLO_INICIAL + "'"
 
-# Regra aumentada 0: Programa' -> Programa
+
 REGRAS_AUM = dict(REGRAS)
 REGRAS_AUM[0] = (SIMBOLO_AUMENTADO, (SIMBOLO_INICIAL,))
 
 NAO_TERMINAIS_AUM = NAO_TERMINAIS | {SIMBOLO_AUMENTADO}
 
 
-# ---------------------------------------------------------------------------
-# FIRST
-# ---------------------------------------------------------------------------
 def calcular_first():
     first = defaultdict(set)
     for t in TERMINAIS:
@@ -31,7 +22,7 @@ def calcular_first():
     while mudou:
         mudou = False
         for _, (lhs, rhs) in REGRAS_AUM.items():
-            if not rhs:  # produção vazia (não usada nesta gramática, mas suportado)
+            if not rhs:  
                 if '' not in first[lhs]:
                     first[lhs].add('')
                     mudou = True
@@ -54,8 +45,7 @@ def calcular_first():
 
 
 def first_de_sequencia(seq, first):
-    """FIRST de uma sequência de símbolos (usado no fecho, embora SLR não precise disso -
-    mantido por completude/robustez caso a gramática evolua para LR(1))."""
+
     resultado = set()
     for simb in seq:
         resultado |= (first[simb] - {''})
@@ -65,9 +55,7 @@ def first_de_sequencia(seq, first):
     return resultado
 
 
-# ---------------------------------------------------------------------------
-# FOLLOW
-# ---------------------------------------------------------------------------
+
 def calcular_follow(first):
     follow = defaultdict(set)
     follow[SIMBOLO_AUMENTADO].add(FIM)
@@ -96,10 +84,7 @@ def calcular_follow(first):
     return follow
 
 
-# ---------------------------------------------------------------------------
-# Itens LR(0) e autômato
-# ---------------------------------------------------------------------------
-# Um item é representado como (numero_regra, posicao_do_ponto)
+
 
 def fecho(itens):
     itens = set(itens)
@@ -134,7 +119,7 @@ def construir_automato():
     estado0 = fecho({(0, 0)})
     estados = [estado0]
     indice_estado = {estado0: 0}
-    transicoes = {}  # (indice_estado, simbolo) -> indice_estado_destino
+    transicoes = {} 
 
     fila = [0]
     todos_simbolos = TERMINAIS | NAO_TERMINAIS_AUM
@@ -155,9 +140,6 @@ def construir_automato():
     return estados, transicoes
 
 
-# ---------------------------------------------------------------------------
-# Tabela SLR(1): ACTION e GOTO
-# ---------------------------------------------------------------------------
 class ConflitoGramatica(Exception):
     pass
 
@@ -167,13 +149,12 @@ def construir_tabela_slr(verboso=True):
     follow = calcular_follow(first)
     estados, transicoes = construir_automato()
 
-    ACTION = {}   # (estado, terminal) -> ('shift', estado) | ('reduce', num_regra) | ('accept', None)
-    GOTO = {}     # (estado, nao_terminal) -> estado
-
+    ACTION = {}   None)
+    GOTO = {}    
     conflitos_resolvidos = []
 
     for i, itens in enumerate(estados):
-        # SHIFT e GOTO a partir das transições
+
         for (origem, simb), destino in transicoes.items():
             if origem != i:
                 continue
@@ -182,7 +163,7 @@ def construir_tabela_slr(verboso=True):
             else:
                 _definir_action(ACTION, i, simb, ('shift', destino), conflitos_resolvidos, itens)
 
-        # REDUCE e ACCEPT a partir dos itens completos (ponto no final)
+
         for (num_regra, pos) in itens:
             lhs, rhs = REGRAS_AUM[num_regra]
             if pos == len(rhs):
@@ -213,22 +194,18 @@ def _definir_action(ACTION, estado, terminal, nova_acao, log, itens):
     tipo_atual, val_atual = atual
     tipo_novo, val_novo = nova_acao
 
-    # Conflito shift/reduce -> resolve preferindo SHIFT (dangling-else, associatividade à esquerda)
+
     if {tipo_atual, tipo_novo} == {'shift', 'reduce'}:
         vencedora = atual if tipo_atual == 'shift' else nova_acao
         ACTION[chave] = vencedora
         log.append((estado, terminal, atual, nova_acao, vencedora))
         return
 
-    # Conflito reduce/reduce -> resolve preferindo a regra de menor número
-    # (heurística padrão; nesta gramática não deve ocorrer, mas fica protegido)
     if tipo_atual == 'reduce' and tipo_novo == 'reduce':
         vencedora = atual if val_atual <= val_novo else nova_acao
         ACTION[chave] = vencedora
         log.append((estado, terminal, atual, nova_acao, vencedora))
         return
-
-    # Qualquer outro caso inesperado (ex.: shift/shift para símbolos diferentes) não deveria ocorrer
     raise ConflitoGramatica(f"Conflito inesperado no estado {estado}, terminal {terminal}: "
                              f"{atual} vs {nova_acao}")
 

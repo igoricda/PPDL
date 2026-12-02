@@ -1,4 +1,0 @@
-para (num i = 0; i < 10 i = i + 1) {
-    demonstra(i
-}
-demonstra(999);

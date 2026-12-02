@@ -1,3 +1,0 @@
-num idade;
-idade = hipotese();
-demonstra(idade);

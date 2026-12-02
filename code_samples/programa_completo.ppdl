@@ -1,0 +1,37 @@
+texto titulo = "Verificacao de aptidao";
+prop maioridade = verdadeiro;
+prop reprovado = falso;
+num idade;
+num limite = hipotese();
+num contador = 0;
+
+demonstra(titulo);
+idade = hipotese();
+
+se (idade >= limite E maioridade) {
+    num bonus = idade - limite;
+    demonstra(bonus);
+} senao {
+    demonstra("nao apto");
+}
+
+se (idade != limite) {
+}
+
+enquanto (contador <= limite) {
+    num passo = 1;
+    contador = contador + passo;
+}
+
+para (num i = 0; i < limite; i = i + 1) {
+    num limite = i * 2;
+    demonstra(limite);
+}
+
+prop regra = NAO maioridade OU (idade == limite) IMPLICA reprovado;
+prop apto = idade > 17 E (regra OU verdadeiro);
+num soma = (idade + limite) * 2 - 3 / 1;
+
+demonstra(soma);
+demonstra(apto);
+hipotese();

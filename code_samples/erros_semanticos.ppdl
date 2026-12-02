@@ -1,0 +1,37 @@
+num a = 1;
+num a = 2;
+prop p = verdadeiro;
+texto t = "x";
+
+b = 1;
+a = "texto";
+num c = "ola";
+num d = a + p;
+prop e1 = a < t;
+prop e2 = a E p;
+prop e3 = a OU p;
+prop e4 = a IMPLICA p;
+prop e5 = NAO a;
+prop e6 = a == t;
+num f = f + 1;
+num g = zzz;
+num h = a / 0;
+num i;
+demonstra(i);
+
+se (a) {
+}
+enquanto (t) {
+}
+para (texto k = "x"; k < 3; j = j + 1) {
+}
+para (num m = "a"; m < 3; m = m + 1) {
+}
+para (num n = 0; a; n = "x") {
+}
+para (num o = 0; o < 3; a = a + 1) {
+}
+se (verdadeiro) {
+    num interna = 1;
+}
+demonstra(interna);

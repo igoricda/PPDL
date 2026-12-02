@@ -1,14 +1,7 @@
-# -*- coding: utf-8 -*-
-"""
-Analisador Sintático SLR (bottom-up) para a linguagem PPDL.
 
-Uso:
-    python3 sintatico.py arquivo.token
-
-Lê o arquivo de tokens gerado pelo lexico.py,
-monta a tabela SLR(1) a partir da gramática (gramatica.py /
-slr.py) e executa o algoritmo clássico shift-reduce.
-"""
+from gramatica import REGRAS
+from slr import construir_tabela_slr, FIM, REGRAS_AUM
+from acoes import ACOES          
 
 import sys
 import re
@@ -18,14 +11,7 @@ from slr import construir_tabela_slr, FIM, REGRAS_AUM
 
 LINHA_REGEX = re.compile(r'^<([^,]+),\s*(.*),\s*(\d+)>\s*$')
 
-# Nomes amigáveis (literais, quando aplicável) usados nas mensagens de erro
-# no lugar do nome interno do token. Tokens que não aparecem aqui são
-# exibidos com o próprio nome do tipo (fallback).
-#
-# Observação: os quatro tipos de operador aritmético (OP_SOMA, OP_SUB,
-# OP_MULT, OP_DIV) são agrupados sob o mesmo rótulo, assim como o token
-# de fim de arquivo, de forma que não aparecem repetidos na lista de
-# "esperado um de".
+
 NOME_AMIGAVEL = {
     'ABRE_PAR':      "'('",
     'FECHA_PAR':     "')'",
@@ -65,9 +51,7 @@ NOME_AMIGAVEL = {
 }
 
 def nome_amigavel(tipo_token):
-    """Converte o tipo interno de um token em algo legível para o usuário,
-    trazendo o literal (ex.: ';') quando fizer sentido, ou agrupando
-    variantes (ex.: os OP_* aritméticos) num único rótulo."""
+
     return NOME_AMIGAVEL.get(tipo_token, tipo_token)
 
 class Token:
@@ -94,21 +78,12 @@ class AnalisadorSLR:
         self.REGRAS_AUM = REGRAS_AUM
         self.pilha_estados = [0]
         self.pilha_simbolos = ['$']
+        self.pilha_valores = [None]      
+        self.ast = None                  
         self._reducoes_forcadas = self._calcular_reducoes_forcadas()
 
     def _calcular_reducoes_forcadas(self):
-        """
-        Para cada estado, se TODAS as entradas de ACTION nesse estado forem
-        reduce pela MESMA regra (e não houver nenhum shift/accept), então
-        esse estado vai reduzir por aquela regra não importa qual seja o
-        próximo token - a redução não consome entrada, então é sempre
-        segura de aplicar mesmo com um lookahead "errado".
 
-        Sem isso, um erro sintático pode ser detectado um passo cedo demais
-        (num estado que só existe para aguardar essa redução obrigatória),
-        fazendo o modo pânico agir sobre uma pilha que na verdade ainda não
-        tinha se "assentado" - ver AnalisadorSLR.analisar().
-        """
         por_estado = {}
         for (estado, term), acao in self.ACTION.items():
             por_estado.setdefault(estado, set()).add(acao)
@@ -121,9 +96,7 @@ class AnalisadorSLR:
                     forcadas[estado] = valor
         return forcadas
 
-    # ------------------------------------------------------------------
-    # Carregamento dos tokens
-    # ------------------------------------------------------------------
+
 
     def carregar_tokens(self, arquivo_tokens):
 
@@ -164,9 +137,6 @@ class AnalisadorSLR:
             )
         )
 
-    # ------------------------------------------------------------------
-    # Utilitários
-    # ------------------------------------------------------------------
 
     def token_atual(self):
         return self.tokens[self.pos]
@@ -184,15 +154,9 @@ class AnalisadorSLR:
         })
         return esperados
 
-    # ------------------------------------------------------------------
-    # Recuperação de erro
-    # ------------------------------------------------------------------
 
     def _encontrar_fecho_bloco(self, inicio):
-        """
-        Encontra o '}' correspondente ao '{' localizado em 'inicio'.
-        Considera também blocos aninhados.
-        """
+
         profundidade = 0
         for i in range(inicio, len(self.tokens)):
             tipo = self.tokens[i].tipo
@@ -205,23 +169,12 @@ class AnalisadorSLR:
         return None
 
     def _verificar_bloco_descartado(self, inicio, fim):
-        """
-        Analisa novamente o conteúdo de um bloco que seria descartado
-        durante a recuperação.
-        O conteúdo do bloco corresponde a ListaComandos.
-        Como:
-            Programa -> ListaComandos
-        podemos reutilizar a mesma tabela SLR começando em estado 0.
 
-        Bloco vazio ({}) é válido (regra 23: Bloco -> ABRE_CHAVE FECHA_CHAVE)
-        e não passa por ListaComandos, então nem tenta reanalisar - senão
-        geraria um erro falso (ListaComandos nunca deriva vazio).
-        """
         if fim <= inicio + 1:
             return []
 
         sub = object.__new__(AnalisadorSLR)
-        # Copia somente os tokens internos do bloco.
+
         sub.tokens = [
             Token(t.tipo, t.valor, t.linha)
             for t in self.tokens[inicio + 1:fim]
@@ -231,13 +184,13 @@ class AnalisadorSLR:
             if fim < len(self.tokens)
             else None
         )
-        # Adiciona EOF artificial.
+
         sub.tokens.append(
             Token(FIM, FIM, linha)
         )
         sub.pos = 0
         sub.erros = []
-        # Reutiliza a mesma tabela SLR.
+
         sub.ACTION = self.ACTION
         sub.GOTO = self.GOTO
         sub.estados = self.estados
@@ -245,26 +198,18 @@ class AnalisadorSLR:
         sub.REGRAS = self.REGRAS
         sub.REGRAS_AUM = self.REGRAS_AUM
         sub._reducoes_forcadas = self._reducoes_forcadas
-        # Nova pilha independente.
+
         sub.pilha_estados = [0]
         sub.pilha_simbolos = ['$']
-        # Não imprime os erros aqui.
-        # Eles serão incorporados ao analisador principal.
+        sub.pilha_valores = [None]       
+        sub.ast = None                   
+
         sub.analisar(emitir_erros=False)
 
         return sub.erros
 
     def _estados_reinicio(self):
-        """
-        Calcula, uma única vez, o conjunto de estados que representam um
-        ponto seguro de reinício: estados cujo conjunto de itens LR(0)
-        contém um item da forma "... -> ... . Comando" - ou seja, estados
-        onde a gramática está literalmente prestes a começar a reconhecer
-        um novo Comando do zero (logo após um '{', no começo do programa,
-        ou logo após o Comando anterior ter sido reduzido dentro de uma
-        ListaComandos).
 
-        """
         if not hasattr(self, '_cache_estados_reinicio'):
             cache = set()
             for indice, itens in enumerate(self.estados):
@@ -287,10 +232,6 @@ class AnalisadorSLR:
                 break
 
         if prof_alvo is None:
-            # Não existe nenhum ponto de reinício na pilha atual (não deve
-            # acontecer nesta gramática, já que o estado inicial e o
-            # estado "logo após '{'" sempre qualificam) - sem alternativa
-            # segura, desiste.
             return False
 
         estado_alvo = self.pilha_estados[prof_alvo]
@@ -302,12 +243,8 @@ class AnalisadorSLR:
             tentativas += 1
             tok = self.token_atual()
 
-            # ----------------------------------------------------------
-            # BLOCO ENCONTRADO DURANTE A VARREDURA: não descarta sem
-            # verificar - re-analisa o conteúdo separadamente e guarda
-            # os erros encontrados, mas continua procurando o ponto de
-            # sincronização depois dele.
-            # ----------------------------------------------------------
+
+
             if tok.tipo == 'ABRE_CHAVE':
                 fim = self._encontrar_fecho_bloco(self.pos)
                 if fim is None:
@@ -322,13 +259,11 @@ class AnalisadorSLR:
                 self.pos = fim + 1
                 continue
 
-            # ----------------------------------------------------------
-            # Encontrou um token que o estado de reinício aceita de fato:
-            # desempilha até lá (uma só vez) e retoma a análise normal.
-            # ----------------------------------------------------------
+
             if (estado_alvo, tok.tipo) in self.ACTION:
                 del self.pilha_estados[prof_alvo + 1:]
                 del self.pilha_simbolos[prof_alvo + 1:]
+                del self.pilha_valores[prof_alvo + 1:]   
                 return True
 
             if tok.tipo == FIM:
@@ -337,9 +272,7 @@ class AnalisadorSLR:
             self.pos += 1
 
         return False
-    # ------------------------------------------------------------------
-    # Analisador shift-reduce
-    # ------------------------------------------------------------------
+
     def analisar(self, emitir_erros=True):
         passos = []
         while True:
@@ -348,16 +281,9 @@ class AnalisadorSLR:
             acao = self.ACTION.get(
                 (estado_topo, tok.tipo)
             )
-            # ----------------------------------------------------------
-            # ERRO SINTÁTICO
-            # ----------------------------------------------------------
+
             if acao is None:
-                # Antes de declarar erro: se o estado do topo só tem uma
-                # única ação possível (reduce pela mesma regra, não importa
-                # o lookahead), essa redução é obrigatória e não consome
-                # entrada - aplica ela primeiro. Só é erro de verdade se,
-                # mesmo depois de "assentar" essas reduções pendentes,
-                # ainda não houver ação para o token atual.
+
                 if estado_topo in self._reducoes_forcadas:
                     acao = ('reduce', self._reducoes_forcadas[estado_topo])
 
@@ -387,9 +313,7 @@ class AnalisadorSLR:
                 continue
             tipo_acao, valor_acao = acao
 
-            # ----------------------------------------------------------
-            # SHIFT
-            # ----------------------------------------------------------
+
 
             if tipo_acao == 'shift':
                 self.pilha_simbolos.append(
@@ -398,15 +322,14 @@ class AnalisadorSLR:
                 self.pilha_estados.append(
                     valor_acao
                 )
+                self.pilha_valores.append(tok)   
                 passos.append(
                     f"SHIFT {tok.tipo} -> "
                     f"estado {valor_acao}"
                 )
                 self.pos += 1
 
-            # ----------------------------------------------------------
-            # REDUCE
-            # ----------------------------------------------------------
+
 
             elif tipo_acao == 'reduce':
                 num_regra = valor_acao
@@ -414,10 +337,12 @@ class AnalisadorSLR:
                     num_regra
                 ]
                 n = len(rhs)
+                filhos = self.pilha_valores[-n:] if n > 0 else []   
                 if n > 0:
 
                     del self.pilha_estados[-n:]
                     del self.pilha_simbolos[-n:]
+                    del self.pilha_valores[-n:]   
                 estado_topo_novo = (
                     self.pilha_estados[-1]
                 )
@@ -447,21 +372,20 @@ class AnalisadorSLR:
                 self.pilha_estados.append(
                     goto
                 )
+
+                acao_semantica = ACOES.get(num_regra, lambda f, lhs=lhs: (lhs, f))
+                self.pilha_valores.append(acao_semantica(filhos))
                 passos.append(
                     f"REDUCE regra {num_regra}: "
                     f"{lhs} -> "
                     f"{' '.join(rhs) if rhs else 'ε'}"
                 )
-            # ----------------------------------------------------------
-            # ACCEPT
-            # ----------------------------------------------------------
+
             elif tipo_acao == 'accept':
+                self.ast = self.pilha_valores[-1]   
                 passos.append("ACCEPT")
                 break
         return passos
-    # ------------------------------------------------------------------
-    # Relatório
-    # ------------------------------------------------------------------
 
     def relatorio(
         self,
@@ -495,7 +419,7 @@ def main():
     if len(sys.argv) < 2:
         print(
             "Uso: python3 sintatico.py "
-            "arquivo.token [--trace]"
+            "arquivo.token [--trace] [--ast]"
         )
         sys.exit(1)
     arquivo = sys.argv[1]
@@ -510,6 +434,10 @@ def main():
         passos,
         mostrar_trace=mostrar_trace
     )
+
+    if '--ast' in sys.argv and not analisador.erros:
+        from pprint import pprint
+        pprint(analisador.ast)
     sys.exit(
         0 if not analisador.erros else 2
     )

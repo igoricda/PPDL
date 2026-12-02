@@ -1,6 +1,0 @@
-num x;
-x = 10;
-
-demonstra(x);
-}
-demonstra(999);
